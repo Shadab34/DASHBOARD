@@ -596,6 +596,7 @@ async function fetchData() {
           if (hd.h3) obj[hd.h3] = val;
           if (hd.h2 && obj[hd.h2] === undefined) obj[hd.h2] = val;
         });
+        obj.__productTest = (row[38] || '').trim();   // column AM = Product Test % (AL3:AM3 merged header)
         return obj;
       });
     
@@ -890,6 +891,8 @@ function renderKPIStrip(data) {
   
   const thruputKey = findKey(/thruput\s*conversion/i) || 'Conversion(Training start to end) %';
   const pktKey = findKey(/^pkt\s*certification\s*%?$/i) || 'PKT Certification %';
+  const productTestKey = '__productTest';
+  const processTestKey = findKey(/process\s*test/i);
   
   const kpis = [
     {l:'Total Batches',v:bCount,f:'n',c:'cb'},
@@ -898,6 +901,8 @@ function renderKPIStrip(data) {
     {l:'Total Attrition',v:totalAttr,f:'n',c:'cr'},
     {l:'Avg Thruput Conversion %',v:simpleAvg(thruputKey),f:'p',c:'cg'},
     {l:'PKT Certification %',v:simpleAvg(pktKey),f:'p',c:'cp'},
+    {l:'Product Test %',v:simpleAvg(productTestKey),f:'p',c:'cb'},
+    {l:'Process Test %',v:simpleAvg(processTestKey),f:'p',c:'cg'},
   ];
   
   document.getElementById('kpiStrip').innerHTML = kpis.map(k => `
@@ -1850,8 +1855,9 @@ const RF_FILTERS = [
   {key:'trainer', label:'Trainer Name', all:'All Trainers', field:'trainer'},
   {key:'process', label:'Process', all:'All Processes', field:'process'},
   {key:'month', label:'Month', all:'All Months', field:'month'},
+  {key:'session', label:'Sessions', all:'All Sessions', field:'session'},
 ];
-const RF_SEL = { trainer:new Set(), process:new Set(), month:new Set() };
+const RF_SEL = { trainer:new Set(), process:new Set(), month:new Set(), session:new Set() };
 let RF_OPEN = null;
 const RF_OPT = {};
 const RF_MON = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
@@ -1907,6 +1913,7 @@ async function fetchRefData(){
         date: g(r,1),           // B
         trainer: g(r,2),        // C
         process: g(r,3),        // D
+        session: g(r,19),       // T (Sessions: session 1, session 2 ...)
         count: rfNum(g(r,4)) || 0,   // E (filled only on the session's first row)
         preRange: g(r,7),       // H
         preQ: rfPct(r[8]),      // I
@@ -1947,7 +1954,7 @@ function rfOptions(f){
   const counts = {};
   rfBase(f.key).forEach(r => { const v = r[f.field]; if(v) counts[v] = (counts[v] || 0) + 1; });
   const vals = Object.keys(counts);
-  vals.sort(f.key === 'month' ? (a,b) => rfMonthKey(a) - rfMonthKey(b) : (a,b) => a.localeCompare(b));
+  vals.sort(f.key === 'month' ? (a,b) => rfMonthKey(a) - rfMonthKey(b) : (a,b) => a.localeCompare(b, undefined, {numeric:true}));
   return {vals, counts};
 }
 
